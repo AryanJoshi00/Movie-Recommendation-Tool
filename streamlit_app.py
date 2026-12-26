@@ -14,11 +14,11 @@ from movierec.recommender import METHODS, MovieInfo, MovieRecommender
 from movierec.search import CONFIDENT, EXACT
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
+STYLES = Path(__file__).resolve().parent / "assets" / "app.css"
 EXAMPLES = ["Toy Story", "The Matrix", "Pulp Fiction", "Godfather", "Inception"]
-CARDS_PER_ROW = 4
 
 
-@st.cache_resource(show_spinner="Loading MovieLens and fitting the models (first run only)...")
+@st.cache_resource(show_spinner="Loading MovieLens and fitting the models (first run only)…")
 def get_recommender() -> MovieRecommender:
     recommender = MovieRecommender(load("ml-latest-small"))
     recommender.model("hybrid_similar")
@@ -35,12 +35,12 @@ def set_query(text: str) -> None:
 
 
 def describe(movie: MovieInfo) -> str:
-    parts = [", ".join(movie.genres) or "No genres listed"]
+    """Markdown with the genres on one line and the rating record on the next."""
+    genres = escape(", ".join(movie.genres) or "No genres listed")
     if movie.average is None:
-        parts.append("no ratings")
-    else:
-        parts.append(f"{movie.average:.1f}★ from {movie.ratings} rating(s)")
-    return " · ".join(parts)
+        return f"{genres}  \nNo ratings"
+    noun = "rating" if movie.ratings == 1 else "ratings"
+    return f"{genres}  \nAverage {movie.average:.1f} of 5 from {movie.ratings:,} {noun}"
 
 
 def pick_movie(recommender: MovieRecommender, query: str) -> int | None:
@@ -48,10 +48,9 @@ def pick_movie(recommender: MovieRecommender, query: str) -> int | None:
     matches = recommender.index.search(query)
     if not matches:
         st.error(f"No movie matches “{escape(query)}”. Check the spelling, or try one of these:")
-        popular = recommender.popular()
-        for start in range(0, len(popular), 3):
-            for column, movie in zip(st.columns(3), popular[start : start + 3], strict=False):
-                column.button(movie.title, on_click=set_query, args=(movie.title,), width="stretch")
+        with st.container(horizontal=True):
+            for movie in recommender.popular():
+                st.button(movie.title, on_click=set_query, args=(movie.title,))
         return None
 
     best = matches[0]
@@ -77,23 +76,22 @@ def pick_movie(recommender: MovieRecommender, query: str) -> int | None:
 def show_recommendations(recommender: MovieRecommender, item: int, k: int, method: str) -> None:
     result = recommender.recommend(item, k=k, method=method)
     seed = result.seed
-    st.subheader(f"If you liked {escape(seed.title)}")
-    st.caption(escape(describe(seed)))
+    with st.container(key="seed"):
+        st.subheader(f"If you liked {escape(seed.title)}")
+        st.caption(describe(seed))
     for note in result.notes:
         st.info(note)
 
-    recommendations = result.recommendations
-    for start in range(0, len(recommendations), CARDS_PER_ROW):
-        columns = st.columns(CARDS_PER_ROW)
-        for column, entry in zip(
-            columns, recommendations[start : start + CARDS_PER_ROW], strict=False
-        ):
-            with column, st.container(border=True, height="stretch"):
+    # A ranked list rather than a grid of cards, so each reason gets a readable line length.
+    for rank, entry in enumerate(result.recommendations):
+        with st.container(key=f"pick-{rank}"):
+            about, why = st.columns([2, 3], gap="medium")
+            with about:
                 st.markdown(f"**{escape(entry.movie.title)}**")
-                st.caption(escape(describe(entry.movie)))
-                st.markdown("\n".join(f"- {escape(r)}" for r in entry.reasons))
+                st.caption(describe(entry.movie))
                 if entry.movie.imdb_url:
                     st.markdown(f"[IMDb]({entry.movie.imdb_url})")
+            why.markdown("\n".join(f"- {escape(r)}" for r in entry.reasons))
 
 
 def recommend_tab(recommender: MovieRecommender, k: int, method: str) -> None:
@@ -103,8 +101,9 @@ def recommend_tab(recommender: MovieRecommender, k: int, method: str) -> None:
         placeholder="e.g. Toy Story (typos are fine)",
         max_chars=100,
     )
-    for column, example in zip(st.columns(len(EXAMPLES)), EXAMPLES, strict=True):
-        column.button(example, on_click=set_query, args=(example,), width="stretch")
+    with st.container(horizontal=True):
+        for example in EXAMPLES:
+            st.button(example, on_click=set_query, args=(example,))
 
     if not query.strip():
         st.write("Type a movie title, or pick an example, to get recommendations.")
@@ -115,13 +114,14 @@ def recommend_tab(recommender: MovieRecommender, k: int, method: str) -> None:
 
 
 def evaluation_tab() -> None:
-    st.markdown(
+    method = st.container(key="method")
+    method.markdown(
         "Each user's ratings are split by time. Models learn from the oldest 70%, are tuned "
         "on the next 10% and are scored **once** on the newest 20%. A hit is a movie the user "
         "later rated 4 stars or more. **Single title** mirrors this app (one liked movie in); "
         "**Whole history** uses everything the user liked."
     )
-    st.markdown(
+    method.markdown(
         "The default **Similar movies** mode is not the most accurate predictor. Recommending "
         "popular films predicts the next watch better, but gives nearly the same list for every "
         "title. **Genre match** is the average overlap between the genres of the title typed in "
@@ -144,24 +144,32 @@ def evaluation_tab() -> None:
             for name, values in test.items():
                 row = {
                     "Model": METHODS[name],
-                    f"Precision@{k}": f"{values[f'precision@{k}']:.4f}",
-                    f"Recall@{k}": f"{values[f'recall@{k}']:.4f}",
-                    f"NDCG@{k}": f"{values[f'ndcg@{k}']:.4f}",
-                    f"Coverage@{k}": f"{values[f'coverage@{k}']:.1%}",
+                    f"Precision@{k}": values[f"precision@{k}"],
+                    f"Recall@{k}": values[f"recall@{k}"],
+                    f"NDCG@{k}": values[f"ndcg@{k}"],
+                    f"Coverage@{k}": 100 * values[f"coverage@{k}"],
                 }
                 if f"genre_match@{k}" in values:
-                    row[f"Genre match@{k}"] = f"{values[f'genre_match@{k}']:.0%}"
+                    row[f"Genre match@{k}"] = 100 * values[f"genre_match@{k}"]
                 rows.append(row)
             table = pd.DataFrame(rows)
+            # Numbers stay numbers, so they line up on the right and sort correctly.
+            formats = {"Precision": "%.4f", "Recall": "%.4f", "NDCG": "%.4f"}
+            formats |= {"Coverage": "%.1f%%", "Genre match": "%.0f%%"}
+            columns = {
+                name: st.column_config.NumberColumn(format=formats[name.split("@")[0]])
+                for name in table.columns[1:]
+            }
             st.markdown(f"**{label}** ({results[protocol]['users']:,} users)")
-            st.dataframe(table, hide_index=True, width="stretch")
+            st.dataframe(table, hide_index=True, width="stretch", column_config=columns)
     if not found:
         st.write("Run `python -m movierec.evaluate` to produce the results.")
 
 
 def main() -> None:
-    st.set_page_config(page_title="Movie Recommender", page_icon="🎬", layout="wide")
-    st.title("🎬 Movie Recommender")
+    st.set_page_config(page_title="Movie Recommender", page_icon=":material/movie:", layout="wide")
+    st.html(STYLES)
+    st.title("Movie Recommender")
     st.caption("Item-to-item recommendations learned from MovieLens ratings.")
 
     with st.sidebar:

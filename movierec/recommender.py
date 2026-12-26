@@ -141,7 +141,8 @@ class MovieRecommender:
         chosen = method
         if seed.ratings < MIN_SEED_RATINGS and method not in ("content", "popularity"):
             chosen = "content"
-            count = "no ratings" if seed.ratings == 0 else f"only {seed.ratings} rating(s)"
+            noun = "rating" if seed.ratings == 1 else "ratings"
+            count = "no ratings" if seed.ratings == 0 else f"only {seed.ratings} {noun}"
             notes.append(
                 f"This title has {count}, too few to compare viewing behaviour, "
                 "so these picks use genres, tags and release year."
@@ -159,7 +160,8 @@ class MovieRecommender:
                 chosen = "popularity"
                 items = self._top(item, k, chosen)
         elif len(items) < k:
-            notes.append(f"Only {len(items)} movie(s) had enough evidence to recommend.")
+            noun = "movie" if len(items) == 1 else "movies"
+            notes.append(f"Only {len(items)} {noun} had enough evidence to recommend.")
 
         recommendations = [
             Recommendation(self.info(i), self.reasons(item, i, chosen)) for i in items

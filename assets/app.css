@@ -1,0 +1,63 @@
+/* Layout rules for the app. Colours live in .streamlit/config.toml; the rules here
+   derive from the text colour, so they follow light and dark without naming one. */
+:root {
+  --color-rule: color-mix(in srgb, currentColor 22%, transparent);
+  --color-rule-2: color-mix(in srgb, currentColor 60%, transparent);
+  --rule-hair: 1px;
+  --rule-bar: 2px;
+  --space-2: 0.5rem;
+  --space-7: 4rem;
+  --page-width: 64rem;
+  --measure: 65ch;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+[data-testid="stMainBlockContainer"] {
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-block-start: var(--space-7);
+}
+
+[data-testid="stMain"] h1,
+[data-testid="stMain"] h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* One firm rule under the chosen title, hairlines between the ranked picks. */
+.st-key-seed {
+  padding-block-end: var(--space-2);
+  border-block-end: var(--rule-bar) solid var(--color-rule-2);
+}
+
+[class*="st-key-pick-"] {
+  padding-block-end: var(--space-2);
+  border-block-end: var(--rule-hair) solid var(--color-rule);
+}
+
+[data-testid="stCaptionContainer"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-key-method p {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+[data-testid="stApp"] :focus-visible {
+  outline: var(--rule-bar) solid currentColor;
+  outline-offset: var(--rule-bar);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -4,5 +4,28 @@ headless = true
 [browser]
 gatherUsageStats = false
 
+# Cool slate background, blue-black text, one magenta accent, near-square corners.
+# Separate light and dark sets so the app still follows the visitor's system setting.
 [theme]
-primaryColor = "#d9480f"
+baseRadius = "2px"
+buttonRadius = "2px"
+headingFontSizes = ["2rem", "1.4rem", "1.35rem"]
+headingFontWeights = [600, 600, 600]
+linkUnderline = true
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#970d63"
+backgroundColor = "#edf1f4"
+secondaryBackgroundColor = "#e2e8ec"
+textColor = "#0c151c"
+borderColor = "#b7bfc5"
+linkColor = "#8d0e5d"
+
+[theme.dark]
+primaryColor = "#dd599f"
+backgroundColor = "#0e151b"
+secondaryBackgroundColor = "#171f26"
+textColor = "#e4e8ed"
+borderColor = "#3a444b"
+linkColor = "#ee8dbd"
