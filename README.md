@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/AryanJoshi00/Movie-Recommendation-Tool/actions/workflows/ci.yml/badge.svg)](https://github.com/AryanJoshi00/Movie-Recommendation-Tool/actions/workflows/ci.yml)
 
+**[▶ Live demo](https://movie-recommender-aryanjoshi.streamlit.app/)** (free hosting: it may take a minute to wake up)
+
 Type a movie title, get similar movies, each with a reason. Built on MovieLens ratings with
 pandas, NumPy, scikit-learn and Streamlit, and measured offline against a popularity baseline.
 
