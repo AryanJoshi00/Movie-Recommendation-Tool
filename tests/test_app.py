@@ -51,7 +51,7 @@ def test_a_weak_match_is_offered_but_not_assumed(app):
     page = search(app, "toy sxxry qq")
     assert "Not sure which movie you mean" in page
     assert "If you liked" not in page
-    app.selectbox[1].set_value(0).run()  # row 0 of the fixture: Toy Story
+    app.main.selectbox[0].set_value(0).run()  # row 0 of the fixture: Toy Story
     assert "If you liked" in text_of(app)
 
 
