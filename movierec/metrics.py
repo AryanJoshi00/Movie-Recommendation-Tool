@@ -69,6 +69,21 @@ def per_case_metrics(recommended: np.ndarray, relevant: sparse.csr_matrix) -> di
     }
 
 
+def genre_overlap(recommended: np.ndarray, seeds: np.ndarray, genres: np.ndarray) -> np.ndarray:
+    """Mean Jaccard overlap between each seed's genres and its recommendations'.
+
+    ``genres`` is a boolean (n_items, n_genres) array. Empty slots are ignored;
+    a case with no recommendations scores 0.
+    """
+    filled = recommended >= 0
+    wanted = genres[seeds][:, None, :]
+    offered = genres[np.where(filled, recommended, 0)]
+    shared = (wanted & offered).sum(axis=2)
+    either = (wanted | offered).sum(axis=2)
+    jaccard = np.divide(shared, either, out=np.zeros(shared.shape), where=either > 0)
+    return (jaccard * filled).sum(axis=1) / np.maximum(filled.sum(axis=1), 1)
+
+
 def coverage(recommended: np.ndarray, catalogue_size: int) -> float:
     """Share of the catalogue that appears in at least one recommendation list."""
     shown = np.unique(recommended[recommended >= 0])

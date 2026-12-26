@@ -7,7 +7,12 @@ Two protocols:
 * ``single_title``: recommend from one liked movie only, which is what the app
   does.
 
-In both, a hit is a movie the user rated 4 stars or more *later in time* than
+Two hybrids are tuned. ``hybrid`` takes whatever blend predicts best.
+``hybrid_similar`` must ignore popularity and give genres, tags and year at
+least 40% of the weight, so its picks stay on the subject of the movie asked
+about. ``genre_match`` (single title only) measures how far they do.
+
+In both protocols, a hit is a movie the user rated 4 stars or more *later in time* than
 everything the model learned from.
 
 Run with ``python -m movierec.evaluate --dataset ml-latest-small``.
@@ -29,7 +34,7 @@ from scipy import sparse
 
 from .data import DATASETS, MovieData, load
 from .dataset import LIKE_THRESHOLD, Indexer, TrainData, temporal_split
-from .metrics import bootstrap_difference, coverage, per_case_metrics, top_k
+from .metrics import bootstrap_difference, coverage, genre_overlap, per_case_metrics, top_k
 from .models import (
     ContentBased,
     ImplicitALS,
@@ -38,6 +43,7 @@ from .models import (
     Popularity,
     Recommender,
 )
+from .models.content import count_matrix
 from .models.hybrid import blend, scale_rows
 
 PROTOCOLS = ("user_history", "single_title")
@@ -46,6 +52,8 @@ SELECT_K = 10
 BATCH = 1024
 BLEND_PARTS = ("item_knn", "als", "content", "popularity")
 BLEND_STEP = 0.2
+HYBRIDS = ("hybrid", "hybrid_similar")
+SIMILAR_MIN_CONTENT = 0.4
 RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 
 MODEL_CLASSES: dict[str, type[Recommender]] = {
@@ -103,6 +111,7 @@ class Cases:
     relevant: sparse.csr_matrix  # (users, items) held-out likes
     seed_owner: np.ndarray  # single_title: position in ``users`` of each seed
     seed_item: np.ndarray  # single_title: the seed movie
+    genres: np.ndarray  # (items, genres) boolean
 
     @property
     def unique_seeds(self) -> np.ndarray:
@@ -133,7 +142,13 @@ def build_cases(
         relevant=relevant[users].tocsr(),
         seed_owner=np.array(owners, dtype=int),
         seed_item=np.array(items, dtype=int),
+        genres=genre_matrix(train),
     )
+
+
+def genre_matrix(train: TrainData) -> np.ndarray:
+    counts, _ = count_matrix(list(train.movies["genres"]))
+    return counts.toarray() > 0
 
 
 def recommend_history(
@@ -183,6 +198,11 @@ def summarise(
             summary[f"{name}@{k}"] = float(array.mean())
             per_user[f"{name}@{k}"] = array
         summary[f"coverage@{k}"] = coverage(lists, catalogue_size)
+        if protocol == "single_title":
+            overlap = genre_overlap(lists, cases.seed_item, cases.genres)
+            summary[f"genre_match@{k}"] = float(
+                pd.Series(overlap).groupby(cases.seed_owner).mean().mean()
+            )
     return summary, per_user
 
 
@@ -255,8 +275,11 @@ def tune(train: TrainData, cases: Cases, grid: Grid, log: Callable[[str], None])
             trials.append(
                 {"protocol": protocol, "model": "hybrid", "params": weights, metric: score}
             )
-            if "hybrid" not in best[protocol] or score > best[protocol]["hybrid"]["score"]:
-                best[protocol]["hybrid"] = {"score": score, "params": weights}
+            on_topic = weights["popularity"] == 0 and weights["content"] >= SIMILAR_MIN_CONTENT
+            variants = HYBRIDS if on_topic else ("hybrid",)
+            for variant in variants:
+                if variant not in best[protocol] or score > best[protocol][variant]["score"]:
+                    best[protocol][variant] = {"score": score, "params": weights}
         log(f"  tuned hybrid ({protocol}) in {time.time() - started:.0f}s")
     return best, trials
 
@@ -272,18 +295,19 @@ def test_models(train: TrainData, cases: Cases, best: dict, protocol: str) -> di
     for name, model in fitted.items():
         metrics[name], per_user[name] = evaluate_model(model, cases, protocol)
 
-    weights = best[protocol]["hybrid"]["params"]
     parts = {name: fitted[name] for name in BLEND_PARTS}
-    ((_, (metrics["hybrid"], per_user["hybrid"])),) = evaluate_blends(
-        parts, cases, protocol, [weights]
-    )
+    weightings = [best[protocol][variant]["params"] for variant in HYBRIDS]
+    outcomes = evaluate_blends(parts, cases, protocol, weightings)
+    for variant, (_, (summary, values)) in zip(HYBRIDS, outcomes, strict=True):
+        metrics[variant], per_user[variant] = summary, values
 
     key = f"ndcg@{SELECT_K}"
     # The best single model is chosen on validation, never by looking at test.
     single = max(MODEL_CLASSES, key=lambda n: best[protocol][n]["score"])
+    pairs = [("hybrid", other) for other in dict.fromkeys([single, "popularity", "correlation"])]
+    pairs += [("hybrid_similar", other) for other in ("popularity", "correlation", "hybrid")]
     comparisons = {
-        f"hybrid_minus_{other}": bootstrap_difference(per_user["hybrid"][key], per_user[other][key])
-        for other in dict.fromkeys([single, "popularity", "correlation"])
+        f"{a}_minus_{b}": bootstrap_difference(per_user[a][key], per_user[b][key]) for a, b in pairs
     }
     return {
         "chosen": {name: best[protocol][name]["params"] for name in best[protocol]},
@@ -336,20 +360,22 @@ def markdown_table(results: dict, protocol: str) -> str:
         "content": "Content (genres, tags, year)",
         "item_knn": "Item-kNN",
         "als": "Matrix factorisation (ALS)",
-        "hybrid": "Hybrid",
+        "hybrid_similar": "**Similar movies** (hybrid, app default)",
+        "hybrid": "Hybrid, unrestricted",
     }
-    columns = [
-        f"{metric}@{k}"
-        for k in REPORT_K[protocol]
-        for metric in ("precision", "recall", "ndcg", "coverage")
-    ]
-    header = "| Model | " + " | ".join(c.replace("ndcg", "NDCG") for c in columns) + " |"
+    metrics = ["precision", "recall", "ndcg", "coverage"]
+    if protocol == "single_title":
+        metrics.append("genre_match")
+    columns = [f"{metric}@{k}" for k in REPORT_K[protocol] for metric in metrics]
+    names = [c.replace("ndcg", "NDCG").replace("genre_match", "genre match") for c in columns]
+    header = "| Model | " + " | ".join(names) + " |"
     divider = "|---|" + "---:|" * len(columns)
     rows = []
     for name, label in labels.items():
         values = results[protocol]["test"][name]
         cells = [
-            f"{values[c]:.1%}" if c.startswith("coverage") else f"{values[c]:.4f}" for c in columns
+            f"{values[c]:.1%}" if c.startswith(("coverage", "genre")) else f"{values[c]:.4f}"
+            for c in columns
         ]
         rows.append(f"| {label} | " + " | ".join(cells) + " |")
     return "\n".join([header, divider, *rows])
