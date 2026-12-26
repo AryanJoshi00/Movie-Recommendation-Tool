@@ -47,6 +47,18 @@ def test_unknown_title_shows_an_error_and_suggestions(app):
     assert "If you liked" not in page
 
 
+def test_a_weak_match_is_offered_but_not_assumed(app):
+    page = search(app, "toy sxxry qq")
+    assert "Not sure which movie you mean" in page
+    assert "If you liked" not in page
+    app.selectbox[1].set_value(0).run()  # row 0 of the fixture: Toy Story
+    assert "If you liked" in text_of(app)
+
+
+def test_typed_markdown_is_shown_literally(app):
+    assert r"\*\*zzqx\*\*" in search(app, "**zzqx**")
+
+
 def test_rarely_rated_title_is_explained(app):
     assert "too few to compare viewing behaviour" in search(app, "obscure cartoon")
 

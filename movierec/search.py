@@ -23,7 +23,7 @@ ROMAN = {"ii": "2", "iii": "3", "iv": "4", "vi": "6", "vii": "7", "viii": "8", "
 
 EXACT = 1.0
 CONFIDENT = 0.75  # show results straight away
-PLAUSIBLE = 0.45  # offer as "did you mean"
+PLAUSIBLE = 0.5  # offer as "did you mean"
 CANDIDATES = 200
 
 

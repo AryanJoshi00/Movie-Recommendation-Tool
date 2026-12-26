@@ -47,29 +47,29 @@ def pick_movie(recommender: MovieRecommender, query: str) -> int | None:
     """Turn typed text into one movie, asking the user when it is unclear."""
     matches = recommender.index.search(query)
     if not matches:
-        st.error(f"No movie matches “{query}”. Check the spelling, or try one of these:")
+        st.error(f"No movie matches “{escape(query)}”. Check the spelling, or try one of these:")
         popular = recommender.popular()
-        for column, movie in zip(st.columns(len(popular)), popular, strict=True):
-            column.button(movie.title, on_click=set_query, args=(movie.title,), width="stretch")
+        for start in range(0, len(popular), 3):
+            for column, movie in zip(st.columns(3), popular[start : start + 3], strict=False):
+                column.button(movie.title, on_click=set_query, args=(movie.title,), width="stretch")
         return None
 
     best = matches[0]
     labels = {m.item: m.title for m in matches}
-    if len(matches) == 1:
-        if best.score < EXACT:
-            st.info(f"Showing results for **{escape(best.title)}**.")
-        return best.item
-
-    prompt = "Other titles that match"
-    if best.score < CONFIDENT:
-        st.warning("Not sure which movie you mean. Pick one from the list.")
-        prompt = "Did you mean"
+    unsure = best.score < CONFIDENT
+    if unsure:
+        # A weak match is only offered; nothing is recommended until it is picked.
+        st.warning("Not sure which movie you mean. Pick one, or check the spelling.")
     elif best.score < EXACT:
         st.info(f"Showing results for **{escape(best.title)}**.")
+    if len(matches) == 1 and not unsure:
+        return best.item
     return st.selectbox(
-        prompt,
+        "Did you mean" if unsure else "Other titles that match",
         options=list(labels),
+        index=None if unsure else 0,
         format_func=labels.get,
+        placeholder="Choose a title",
         key=f"match::{query}",
     )
 
@@ -149,7 +149,7 @@ def evaluation_tab() -> None:
                     f"NDCG@{k}": f"{values[f'ndcg@{k}']:.4f}",
                     f"Coverage@{k}": f"{values[f'coverage@{k}']:.1%}",
                 }
-                if protocol == "single_title":
+                if f"genre_match@{k}" in values:
                     row[f"Genre match@{k}"] = f"{values[f'genre_match@{k}']:.0%}"
                 rows.append(row)
             table = pd.DataFrame(rows)
