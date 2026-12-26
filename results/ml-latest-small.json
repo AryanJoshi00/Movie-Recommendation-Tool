@@ -1,0 +1,300 @@
+{
+  "dataset": "ml-latest-small",
+  "ratings": {
+    "total": 100836,
+    "train": 71078,
+    "validation": 9818,
+    "test": 19940
+  },
+  "users": 610,
+  "movies_listed": 9742,
+  "catalogue_at_test": 8246,
+  "like_threshold": 4.0,
+  "user_history": {
+    "chosen": {
+      "popularity": {
+        "count": "rated"
+      },
+      "correlation": {
+        "min_ratings": 5,
+        "min_overlap": 20
+      },
+      "item_knn": {
+        "weighting": "liked",
+        "shrink": 0.0,
+        "neighbours": 0
+      },
+      "als": {
+        "factors": 64,
+        "reg": 10.0,
+        "alpha": 1.0,
+        "feedback": "liked"
+      },
+      "content": {
+        "tag_weight": 2.0,
+        "year_scale": 40.0
+      },
+      "hybrid": {
+        "item_knn": 0.4,
+        "als": 0.4,
+        "content": 0.2,
+        "popularity": 0.0
+      },
+      "hybrid_similar": {
+        "item_knn": 0.2,
+        "als": 0.4,
+        "content": 0.4,
+        "popularity": 0.0
+      }
+    },
+    "validation_ndcg@10": {
+      "popularity": 0.06119565935825045,
+      "correlation": 0.06936618393012242,
+      "item_knn": 0.09932690331247643,
+      "als": 0.10765004426148173,
+      "content": 0.01802006179274511,
+      "hybrid": 0.11665597161882746,
+      "hybrid_similar": 0.10571190751195689
+    },
+    "best_single_model": "als",
+    "test": {
+      "popularity": {
+        "precision@10": 0.05534804753820034,
+        "recall@10": 0.0489704557032445,
+        "ndcg@10": 0.072899465584069,
+        "coverage@10": 0.011884550084889643
+      },
+      "correlation": {
+        "precision@10": 0.06315789473684211,
+        "recall@10": 0.05046451551787944,
+        "ndcg@10": 0.08020656637959968,
+        "coverage@10": 0.04183846713558089
+      },
+      "item_knn": {
+        "precision@10": 0.08370118845500849,
+        "recall@10": 0.08211255443074704,
+        "ndcg@10": 0.10565969084955022,
+        "coverage@10": 0.06160562697065244
+      },
+      "als": {
+        "precision@10": 0.08590831918505944,
+        "recall@10": 0.08912759497753142,
+        "ndcg@10": 0.11298508228711426,
+        "coverage@10": 0.06439485811302449
+      },
+      "content": {
+        "precision@10": 0.01731748726655348,
+        "recall@10": 0.02262680256998105,
+        "ndcg@10": 0.025078692280710253,
+        "coverage@10": 0.15486296386126608
+      },
+      "hybrid": {
+        "precision@10": 0.09235993208828523,
+        "recall@10": 0.09551108578701001,
+        "ndcg@10": 0.11953930737867285,
+        "coverage@10": 0.07179238418627214
+      },
+      "hybrid_similar": {
+        "precision@10": 0.08370118845500849,
+        "recall@10": 0.09062149238394705,
+        "ndcg@10": 0.11166895811415961,
+        "coverage@10": 0.08731506184816881
+      }
+    },
+    "ndcg@10_differences": {
+      "hybrid_minus_als": {
+        "mean": 0.006554225091558591,
+        "low": 0.00023402109783845083,
+        "high": 0.012949627861888384
+      },
+      "hybrid_minus_popularity": {
+        "mean": 0.04663984179460385,
+        "low": 0.033207877637076416,
+        "high": 0.059493011806937564
+      },
+      "hybrid_minus_correlation": {
+        "mean": 0.03933274099907317,
+        "low": 0.02748292095979853,
+        "high": 0.05128667763265052
+      },
+      "hybrid_similar_minus_popularity": {
+        "mean": 0.038769492530090606,
+        "low": 0.0245394545360589,
+        "high": 0.05265993534143764
+      },
+      "hybrid_similar_minus_correlation": {
+        "mean": 0.031462391734559926,
+        "low": 0.01956567955772668,
+        "high": 0.04350935371513628
+      },
+      "hybrid_similar_minus_hybrid": {
+        "mean": -0.007870349264513242,
+        "low": -0.01409102146017625,
+        "high": -0.0013411020438729427
+      }
+    },
+    "users": 589
+  },
+  "single_title": {
+    "chosen": {
+      "popularity": {
+        "count": "rated"
+      },
+      "correlation": {
+        "min_ratings": 200,
+        "min_overlap": 3
+      },
+      "item_knn": {
+        "weighting": "liked",
+        "shrink": 100.0,
+        "neighbours": 200
+      },
+      "als": {
+        "factors": 16,
+        "reg": 1.0,
+        "alpha": 10.0,
+        "feedback": "liked"
+      },
+      "content": {
+        "tag_weight": 2.0,
+        "year_scale": 0.0
+      },
+      "hybrid": {
+        "item_knn": 0.0,
+        "als": 0.4,
+        "content": 0.0,
+        "popularity": 0.6
+      },
+      "hybrid_similar": {
+        "item_knn": 0.6,
+        "als": 0.0,
+        "content": 0.4,
+        "popularity": 0.0
+      }
+    },
+    "validation_ndcg@10": {
+      "popularity": 0.06119565935825045,
+      "correlation": 0.0291925356801848,
+      "item_knn": 0.054122419364567416,
+      "als": 0.043908452885373414,
+      "content": 0.014905302595682419,
+      "hybrid": 0.07191716532093942,
+      "hybrid_similar": 0.04899977953531567
+    },
+    "best_single_model": "popularity",
+    "test": {
+      "popularity": {
+        "precision@4": 0.0706984667802385,
+        "recall@4": 0.024504741671785846,
+        "ndcg@4": 0.07794598604652307,
+        "coverage@4": 0.005942275042444821,
+        "genre_match@4": 0.17490164380070683,
+        "precision@10": 0.0555366269165247,
+        "recall@10": 0.04913730563749747,
+        "ndcg@10": 0.07314784536459394,
+        "coverage@10": 0.011884550084889643,
+        "genre_match@10": 0.1628668816828953
+      },
+      "correlation": {
+        "precision@4": 0.03932424758659852,
+        "recall@4": 0.016807257593281014,
+        "ndcg@4": 0.04170504075727417,
+        "coverage@4": 0.001212709192335678,
+        "genre_match@4": 0.1565693456699987,
+        "precision@10": 0.020954003407155027,
+        "recall@10": 0.02451594475959926,
+        "ndcg@10": 0.0330966503527933,
+        "coverage@10": 0.001212709192335678,
+        "genre_match@10": 0.14714224407242443
+      },
+      "item_knn": {
+        "precision@4": 0.05579216354344123,
+        "recall@4": 0.022216713341446273,
+        "ndcg@4": 0.058728029328656034,
+        "coverage@4": 0.1649284501576522,
+        "genre_match@4": 0.2956178100875716,
+        "precision@10": 0.049346961953435554,
+        "recall@10": 0.05018878126838324,
+        "ndcg@10": 0.06269268568963247,
+        "coverage@10": 0.27249575551782684,
+        "genre_match@10": 0.2671280973112319
+      },
+      "als": {
+        "precision@4": 0.046422487223168656,
+        "recall@4": 0.02280273033554971,
+        "ndcg@4": 0.051378605103197694,
+        "coverage@4": 0.22835314091680814,
+        "genre_match@4": 0.30262521171805673,
+        "precision@10": 0.040374787052810904,
+        "recall@10": 0.047955347749324605,
+        "ndcg@10": 0.055648036572836714,
+        "coverage@10": 0.3592044627698278,
+        "genre_match@10": 0.2783135053790931
+      },
+      "content": {
+        "precision@4": 0.015474162407722883,
+        "recall@4": 0.004626031306396827,
+        "ndcg@4": 0.017352856550995027,
+        "coverage@4": 0.1942760126121756,
+        "genre_match@4": 0.7785920472675157,
+        "precision@10": 0.015388983532084044,
+        "recall@10": 0.013343539457766262,
+        "ndcg@10": 0.018736036970850804,
+        "coverage@10": 0.33980111569245697,
+        "genre_match@10": 0.800706624122297
+      },
+      "hybrid": {
+        "precision@4": 0.08021010789324247,
+        "recall@4": 0.02992802698289125,
+        "ndcg@4": 0.08703545361953208,
+        "coverage@4": 0.01588649041959738,
+        "genre_match@4": 0.18619460505107865,
+        "precision@10": 0.06621237932992619,
+        "recall@10": 0.06550032133884008,
+        "ndcg@10": 0.08668294629061393,
+        "coverage@10": 0.04814455493572641,
+        "genre_match@10": 0.18233134049999467
+      },
+      "hybrid_similar": {
+        "precision@4": 0.049829642248722314,
+        "recall@4": 0.02047622410101896,
+        "ndcg@4": 0.05333324645261648,
+        "coverage@4": 0.19488236720834343,
+        "genre_match@4": 0.5674907999439516,
+        "precision@10": 0.042532651902328224,
+        "recall@10": 0.04516373817962379,
+        "ndcg@10": 0.05560744833028923,
+        "coverage@10": 0.3377395100654863,
+        "genre_match@10": 0.5395570268270439
+      }
+    },
+    "ndcg@10_differences": {
+      "hybrid_minus_popularity": {
+        "mean": 0.013535100926020002,
+        "low": 0.009159950343309036,
+        "high": 0.017957776117617105
+      },
+      "hybrid_minus_correlation": {
+        "mean": 0.05358629593782064,
+        "low": 0.04566330052528446,
+        "high": 0.06155779251488871
+      },
+      "hybrid_similar_minus_popularity": {
+        "mean": -0.017540397034304708,
+        "low": -0.02834533472792547,
+        "high": -0.006936577542977646
+      },
+      "hybrid_similar_minus_correlation": {
+        "mean": 0.02251079797749593,
+        "low": 0.014959707214213852,
+        "high": 0.030193711184461926
+      },
+      "hybrid_similar_minus_hybrid": {
+        "mean": -0.031075497960324713,
+        "low": -0.041338632087091626,
+        "high": -0.020838172662517997
+      }
+    },
+    "users": 589
+  }
+}
